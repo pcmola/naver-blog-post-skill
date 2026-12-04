@@ -45,6 +45,7 @@ description: 프로젝트(코드·커밋·README)를 소개하는 네이버 블�
 ```html
 <!DOCTYPE html><meta charset="utf-8"><body>
 <p><b>제목:</b> 1004. 글 제목</p>
+<p>[사진: images/00-cover.png]</p>          <!-- 대표 이미지(표지). 첫 사진이 대표가 된다 -->
 <blockquote><p>이 글은 AI(Anthropic의 Claude)가 ...를 바탕으로 썼다.</p></blockquote>
 <h2>큰 제목</h2>
 <p>본문. <b>굵게</b>, <a href="https://...">링크</a>, 목록(ul/ol)은 그대로 붙는다.</p>
@@ -62,6 +63,10 @@ python server.py</pre>                       <!-- 소스코드 블록 ('회색 �
 
 ## 사진
 
+- **대표 이미지(표지)**: 네이버는 글의 첫 사진을 대표 이미지로 쓴다. 본문 캡처가 대표가 되지 않게, 표지를 만들어 제목 바로 다음 첫 사진으로 넣는다.
+  `scripts/make_cover.py 출력.png --kicker "주제" --title "제목
+줄바꿈" --steps "단계1|단계2|단계3" --footer "한 줄 요약"`
+  1080x1080 정사각형이라 목록에서 잘려도 보인다. 만든 뒤 열어 보고 글자가 넘치거나 줄이 어색하게 바뀌지 않았는지 확인한다.
 - **실행 화면**: 프로젝트에 캡처 스크립트가 있으면 다시 찍는다. 예: `scripts/capture_screenshots.py`. 바뀐 기능이 보이는 화면으로 찍는다.
 - **링크·버튼이 여는 외부 페이지**: 본문에서 설명하는 버튼은 버튼을 누르면 가는 화면도 캡처해서 넣는다.
   Cloudflare 등으로 자동 접속을 막는 사이트는 우회하지 않는다. 사용자에게 주소를 주고 `Win+Shift+S`로 찍어 달라고 한다. Windows 기본 저장 위치는 사진 폴더의 `Screenshots`다.

@@ -16,6 +16,7 @@ Claude Code가 프로젝트(코드, 커밋 기록, README)를 보고 네이버 �
 - 큰 제목·작은 제목에 번호(1. / 1.1.)를 붙이고, 맨 위에 목차를 만듭니다.
 - 네이버 편집기에서 겪은 문제를 피합니다: 붙여넣을 때 켜지는 취소선, 앞 문단(제목)의 굵기·크기가 다음 문단으로 번지는 문제, 사진이 문장 중간에 끼는 문제.
 - README의 mermaid 다이어그램을 블로그용 그림(직각 선, 큰 글자)으로 만들어 줍니다.
+- 글 제목을 넣은 대표 이미지(표지)를 만들어 첫 사진으로 넣습니다.
 
 ## 준비물
 
@@ -77,6 +78,7 @@ python <스킬 폴더>/scripts/post_naver.py 초안.html --url "https://blog.nav
 | `scripts/post_naver.py` | 초안 HTML을 네이버 글쓰기 화면에 넣는 스크립트 |
 | `scripts/clip_html.ps1` | Windows 클립보드에 서식 있는 HTML을 넣는 도우미 |
 | `scripts/render_mermaid.py` | 마크다운의 mermaid 다이어그램을 블로그용 그림으로 |
+| `scripts/make_cover.py` | 대표 이미지(표지) 만들기. 네이버는 첫 사진을 대표로 쓴다 |
 
 이 스킬과 스크립트는 Claude Code로 만들었습니다.
 

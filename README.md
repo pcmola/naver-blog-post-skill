@@ -79,3 +79,7 @@ python <스킬 폴더>/scripts/post_naver.py 초안.html --url "https://blog.nav
 | `scripts/render_mermaid.py` | 마크다운의 mermaid 다이어그램을 블로그용 그림으로 |
 
 이 스킬과 스크립트는 Claude Code로 만들었습니다.
+
+## 라이선스
+
+MIT. 자유롭게 쓰고 고쳐도 되며, 저작권 표시와 라이선스 문구만 남겨 주세요. 자세한 내용은 [LICENSE](LICENSE)에 있습니다.

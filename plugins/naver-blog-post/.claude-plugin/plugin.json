@@ -6,5 +6,11 @@
     "name": "pcmola"
   },
   "homepage": "https://github.com/pcmola/naver-blog-post-skill",
-  "keywords": ["naver", "blog", "playwright", "korean"]
+  "license": "MIT",
+  "keywords": [
+    "naver",
+    "blog",
+    "playwright",
+    "korean"
+  ]
 }

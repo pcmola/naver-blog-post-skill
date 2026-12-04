@@ -30,11 +30,22 @@ Claude Code가 프로젝트(코드, 커밋 기록, README)를 보고 네이버 �
 
 ## 설치
 
-**플러그인으로 설치** (Claude Code에서)
+설치하면 이 GitHub 저장소에서 받아 옵니다. `pcmola/naver-blog-post-skill`은 GitHub 주소(아이디/저장소 이름)를 줄여 쓴 것입니다.
+
+**플러그인으로 설치** (터미널의 Claude Code에서)
 ```
 /plugin marketplace add pcmola/naver-blog-post-skill
 /plugin install naver-blog-post@naver-blog-post-skill
 ```
+첫 줄은 이 저장소를 '플러그인을 받아 올 곳'으로 등록하고, 둘째 줄은 그 목록에서 스킬을 골라 설치합니다.
+
+**VS Code 확장에서 쓸 때**
+VS Code 확장에서는 `/plugin` 명령이 되지 않습니다. 터미널에서 같은 일을 하는 명령을 씁니다.
+```
+claude plugin marketplace add pcmola/naver-blog-post-skill
+claude plugin install naver-blog-post@naver-blog-post-skill
+```
+`claude` 명령이 없으면 아래처럼 직접 복사합니다.
 
 **직접 복사**
 `plugins/naver-blog-post/skills/naver-blog-post` 폴더를 사용자 폴더의 `.claude/skills/` 아래에 복사합니다.

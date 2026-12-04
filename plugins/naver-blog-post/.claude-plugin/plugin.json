@@ -1,0 +1,10 @@
+{
+  "name": "naver-blog-post",
+  "version": "0.1.0",
+  "description": "프로젝트를 소개하는 네이버 블로그 글을 쓰고, 사용자가 직접 실행하는 Playwright 스크립트로 네이버 글쓰기 화면에 제목·본문·소스코드·사진을 채워 넣는다. 발행은 사람이 한다.",
+  "author": {
+    "name": "pcmola"
+  },
+  "homepage": "https://github.com/pcmola/naver-blog-post-skill",
+  "keywords": ["naver", "blog", "playwright", "korean"]
+}

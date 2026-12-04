@@ -154,7 +154,7 @@ def build_segments():
             html_buf.append(part_s)
     flush_code()
     flush_html()
-    return guard_heading_before_block(segs)
+    return separate_code_intro(guard_heading_before_block(segs))
 
 
 NORMAL_SPACER = '<p><span style="font-size:15px">&nbsp;</span></p>'
@@ -172,6 +172,19 @@ def guard_heading_before_block(segs):
             last = re.findall(r"<p>.*?</p>", val, flags=re.S)
             if last and HEAD_P.fullmatch(last[-1].strip()):
                 val = val + "\n" + NORMAL_SPACER
+        out.append((kind, val))
+    return out
+
+
+def separate_code_intro(segs):
+    """코드 블록 - 설명 문단 - 코드 블록 순서면 설명 문단 앞에 빈 문단을 하나 넣는다.
+    붙어 있으면 다음 코드의 설명이 위 코드에 대한 설명처럼 읽힌다."""
+    out = []
+    for i, (kind, val) in enumerate(segs):
+        prv = segs[i - 1][0] if i > 0 else None
+        nxt = segs[i + 1][0] if i + 1 < len(segs) else None
+        if kind == "html" and prv == "code" and nxt == "code":
+            val = NORMAL_SPACER + "\n" + val
         out.append((kind, val))
     return out
 

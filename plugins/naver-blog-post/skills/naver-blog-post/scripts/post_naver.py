@@ -154,7 +154,7 @@ def build_segments():
             html_buf.append(part_s)
     flush_code()
     flush_html()
-    return separate_code_intro(guard_heading_before_block(segs))
+    return separate_after_image(separate_code_intro(guard_heading_before_block(segs)))
 
 
 NORMAL_SPACER = '<p><span style="font-size:15px">&nbsp;</span></p>'
@@ -185,6 +185,34 @@ def separate_code_intro(segs):
         nxt = segs[i + 1][0] if i + 1 < len(segs) else None
         if kind == "html" and prv == "code" and nxt == "code":
             val = NORMAL_SPACER + "\n" + val
+        out.append((kind, val))
+    return out
+
+
+CAPTION_P = re.compile(r"\s*<p>\s*\(.*?</p>", re.S)
+
+
+def separate_after_image(segs):
+    """사진 뒤에 빈 문단을 하나 넣어 다음 내용과 띄운다.
+    사진 바로 아래 '(…)' 설명 문단이 있으면 사진과 떨어지지 않게 그 설명 다음에 넣는다.
+    사진 뒤가 코드·사진이면 빈 문단만 따로 넣는다. 글 맨 끝의 사진은 그대로 둔다.
+    다음이 제목이면 제목 앞 빈 줄이 이미 있으므로 넣지 않는다."""
+    def blank_already(s):
+        return s.lstrip().startswith("<p><br></p>")
+
+    out = []
+    for i, (kind, val) in enumerate(segs):
+        prv = segs[i - 1][0] if i > 0 else None
+        if kind == "html" and prv == "image":
+            m = CAPTION_P.match(val)
+            if m:
+                rest = val[m.end():]
+                if (rest.strip() or i + 1 < len(segs)) and not blank_already(rest):
+                    val = val[:m.end()] + "\n" + NORMAL_SPACER + rest
+            elif not blank_already(val):
+                val = NORMAL_SPACER + "\n" + val
+        elif kind in ("code", "image") and prv == "image":
+            out.append(("html", NORMAL_SPACER))
         out.append((kind, val))
     return out
 

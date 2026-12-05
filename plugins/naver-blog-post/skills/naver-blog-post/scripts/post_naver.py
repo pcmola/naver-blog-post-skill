@@ -230,6 +230,30 @@ def blank_before_tags(segs):
     return out
 
 
+class TimestampWriter:
+    """콘솔에 찍히는 줄마다 앞에 [YYYY-MM-DD HH:MM:SS]를 붙인다. 빈 줄은 그대로 둔다."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.at_line_start = True
+
+    def write(self, s):
+        out = []
+        for part in s.splitlines(keepends=True):
+            if self.at_line_start and part not in ("\n", "\r\n"):
+                out.append(time.strftime("[%Y-%m-%d %H:%M:%S] "))
+            out.append(part)
+            self.at_line_start = part.endswith("\n")
+        self.stream.write("".join(out))
+        return len(s)
+
+    def flush(self):
+        self.stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
 def find_editor_frame(page, timeout=60):
     """'소스코드' 버튼이 있는 프레임(글쓰기 편집기)을 찾는다."""
     end = time.time() + timeout
@@ -468,6 +492,22 @@ def set_code_style(fr):
     raise RuntimeError(f"코드 스타일 '{CODE_STYLE}' 버튼을 찾지 못함 — 도구막대 두 번째 버튼을 직접 눌러 주세요")
 
 
+def check_extra_args(extra, args):
+    """알 수 없는 인자가 있으면 argparse의 영어 오류 대신 무엇이 잘못됐는지 한국어로 알린다.
+    흔한 경우: 터미널에 남아 있던 이전 명령 뒤에 새 명령을 붙여넣어 명령 두 개가 한 줄이 됐다.
+    (이때 앞 명령의 --url 끝에 'python'이 붙어 주소도 망가진다)"""
+    url = args.url or ""
+    glued = url.lower().endswith(("python", "python.exe", "py")) or any(
+        x.lower().endswith("post_naver.py") or x.lower() in ("python", "python.exe", "py") for x in extra)
+    if glued:
+        sys.exit("명령 두 개가 한 줄에 이어 붙었습니다. 터미널에 남아 있던 이전 명령 뒤에 새 명령이 붙은 것 같습니다.\n"
+                 "터미널 줄을 비우고(Esc) 명령 하나만 다시 붙여넣어 실행하세요.")
+    if extra:
+        sys.exit(f"알 수 없는 인자: {' '.join(extra)}\n"
+                 "사용법: python post_naver.py 초안.html [--url 글쓰기주소] [--dry-run] [--step] [--pause-on-fail]\n"
+                 "파일 경로에 빈칸이 있으면 큰따옴표로 감싸세요.")
+
+
 def main():
     global POST_HTML
     ap = argparse.ArgumentParser(description="네이버 블로그 글쓰기 화면에 초안 HTML을 넣는다 (발행은 사람이)")
@@ -477,7 +517,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="넣을 순서만 출력")
     ap.add_argument("--step", action="store_true", help="단계마다 Enter를 기다림")
     ap.add_argument("--pause-on-fail", action="store_true", help="실패하면 Enter를 기다림 (기본: 기록만 하고 계속)")
-    args = ap.parse_args()
+    args, extra = ap.parse_known_args()
+    check_extra_args(extra, args)
     POST_HTML = Path(args.html).resolve()
     if not POST_HTML.exists():
         sys.exit(f"초안 파일이 없습니다: {POST_HTML}")
@@ -491,6 +532,10 @@ def main():
     if not args.url:
         sys.exit('글쓰기 주소가 없습니다. --url "https://blog.naver.com/<아이디>?Redirect=Write&categoryNo=<번호>"를 붙이거나 '
                  "환경 변수 NAVER_BLOG_WRITE_URL에 넣어 주세요.")
+
+    # 실제로 넣을 때는 콘솔 줄마다 연월일 시분초를 붙인다
+    sys.stdout = TimestampWriter(sys.stdout)
+    print(f"시작: {POST_HTML.name}")
 
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(

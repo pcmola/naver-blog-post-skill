@@ -108,6 +108,7 @@ def build_segments():
 
     src = re.sub(r"<pre[^>]*>(.*?)</pre>", pre_to_code, src, flags=re.S)
     src = normalize_headings(src)
+    src = blank_between_paragraphs(src)
     src = number_headings(src)
 
     segs = [("title", title)]
@@ -198,7 +199,7 @@ def separate_after_image(segs):
     사진 뒤가 코드·사진이면 빈 문단만 따로 넣는다. 글 맨 끝의 사진은 그대로 둔다.
     다음이 제목이면 제목 앞 빈 줄이 이미 있으므로 넣지 않는다."""
     def blank_already(s):
-        return s.lstrip().startswith("<p><br></p>")
+        return s.lstrip().startswith(("<p><br></p>", NORMAL_SPACER))
 
     out = []
     for i, (kind, val) in enumerate(segs):
@@ -228,6 +229,41 @@ def blank_before_tags(segs):
             val = TAG_P.sub(lambda m: m.group(0) if m.group(1) else NORMAL_SPACER + "\n" + m.group(2), val)
         out.append((kind, val))
     return out
+
+
+BLOCK_P = re.compile(r"<(p|ul|ol|blockquote|table)\b.*?</\1>|@@CODE@@[^\n]*\n|@@ENDCODE@@\n", re.S)
+
+
+def blank_between_paragraphs(src):
+    """글 문단과 글 문단 사이에 빈 문단을 하나씩 넣는다. 사용자가 이쪽이 읽기 편하다고 정했다.
+    목록(ul/ol), 인용구, 사진 설명도 글 문단으로 본다. 제목, 사진, 소스코드, 이미 있는 빈 줄의 앞뒤에는 넣지 않는다.
+    (제목 앞 빈 줄, 사진 뒤 빈 줄은 다른 단계가 넣는다. 목록 안의 항목 사이에는 넣지 않는다.)"""
+    def kind(block):
+        b = block.strip()
+        if b.startswith("@@"):
+            return "code"
+        if HEAD_P.fullmatch(b):
+            return "head"
+        if CODE_P.fullmatch(b):
+            return "code"
+        mi = IMG_P.fullmatch(b)
+        if mi and not (mi.group(1) or "").startswith("http"):
+            return "image"
+        if b.startswith("<p") and not text_of(b).replace("\xa0", "").strip():
+            return "blank"
+        return "text"
+
+    out, pos, prev = [], 0, None
+    for m in BLOCK_P.finditer(src):
+        k = kind(m.group(0))
+        if prev == "text" and k == "text":
+            out.append(src[pos:m.start()].rstrip() + "\n" + NORMAL_SPACER + "\n")
+        else:
+            out.append(src[pos:m.start()])
+        out.append(m.group(0))
+        pos, prev = m.end(), k
+    out.append(src[pos:])
+    return "".join(out)
 
 
 class TimestampWriter:

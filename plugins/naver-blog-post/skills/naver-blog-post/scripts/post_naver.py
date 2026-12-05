@@ -492,6 +492,33 @@ def set_code_style(fr):
     raise RuntimeError(f"코드 스타일 '{CODE_STYLE}' 버튼을 찾지 못함 — 도구막대 두 번째 버튼을 직접 눌러 주세요")
 
 
+KIND_NAME = {"title": "제목", "html": "본문", "image": "사진", "code": "소스코드"}
+
+
+def describe(kind, val, width=24):
+    """콘솔에 보여 줄 단계 설명. 예: 사진 01-excel.png, 본문 "이 글은 AI…", 소스코드 11줄"""
+    name = KIND_NAME.get(kind, kind)
+    if kind == "title":
+        return f'{name} "{val}"'
+    if kind == "image":
+        return f"{name} {Path(val).name}"
+    if kind == "code":
+        return f"{name} {len(val.splitlines())}줄"
+    words = " ".join(text_of(val).split())
+    if not words:
+        return f"{name} (빈 줄)"
+    return f'{name} "{words[:width]}…"' if len(words) > width else f'{name} "{words}"'
+
+
+def summary(segs):
+    """예: 27단계: 제목 1, 사진 12, 본문 13, 소스코드 1"""
+    counts = {}
+    for kind, _ in segs:
+        name = KIND_NAME.get(kind, kind)
+        counts[name] = counts.get(name, 0) + 1
+    return f"{len(segs)}단계: " + ", ".join(f"{k} {v}" for k, v in counts.items())
+
+
 def check_extra_args(extra, args):
     """알 수 없는 인자가 있으면 argparse의 영어 오류 대신 무엇이 잘못됐는지 한국어로 알린다.
     흔한 경우: 터미널에 남아 있던 이전 명령 뒤에 새 명령을 붙여넣어 명령 두 개가 한 줄이 됐다.
@@ -524,10 +551,10 @@ def main():
         sys.exit(f"초안 파일이 없습니다: {POST_HTML}")
 
     segs = build_segments()
-    for i, (kind, val) in enumerate(segs, 1):
-        preview = val if kind in ("title", "image") else text_of(val)[:60].replace("\n", " / ")
-        print(f"{i:2}. {kind:5} {preview}")
     if args.dry_run:
+        for i, (kind, val) in enumerate(segs, 1):
+            print(f"{i:2}. {describe(kind, val, 50)}")
+        print(f"\n{summary(segs)}")
         return
     if not args.url:
         sys.exit('글쓰기 주소가 없습니다. --url "https://blog.naver.com/<아이디>?Redirect=Write&categoryNo=<번호>"를 붙이거나 '
@@ -535,7 +562,7 @@ def main():
 
     # 실제로 넣을 때는 콘솔 줄마다 연월일 시분초를 붙인다
     sys.stdout = TimestampWriter(sys.stdout)
-    print(f"시작: {POST_HTML.name}")
+    print(f"시작: {POST_HTML.name} ({summary(segs)})")
 
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
@@ -558,7 +585,7 @@ def main():
         failed = []
         for i, (kind, val) in enumerate(segs, 1):
             if args.step:
-                input(f"[{i}/{len(segs)}] {kind} 넣기 — Enter를 누르세요")
+                input(f"[{i}/{len(segs)}] {describe(kind, val)} 넣기 — Enter를 누르세요")
             try:
                 if kind == "title":
                     fr.locator(".se-documentTitle .se-text-paragraph, .se-title-text").first.click()
@@ -576,12 +603,11 @@ def main():
                 elif kind == "image":
                     go_to_end(fr, page)
                     insert_image(fr, page, val)
-                print(f"  OK {i}/{len(segs)} {kind}")
+                print(f"  OK {i}/{len(segs)} {describe(kind, val)}")
             except (PWTimeout, Exception) as e:
                 msg = str(e).splitlines()[0] if str(e) else ""
-                print(f"  실패 {i}/{len(segs)} {kind}: {e.__class__.__name__}: {msg}")
-                what = val if kind in ("title", "image") else text_of(val)[:40].replace("\n", " / ")
-                failed.append((i, kind, what))
+                print(f"  실패 {i}/{len(segs)} {describe(kind, val)}: {e.__class__.__name__}: {msg}")
+                failed.append((i, describe(kind, val, 50)))
                 if args.pause_on_fail:
                     input("  화면에서 직접 처리한 뒤 Enter를 누르면 다음 단계로 넘어갑니다")
 
@@ -593,8 +619,8 @@ def main():
         print("\n다 넣었습니다. 발행은 누르지 않았습니다. 화면을 확인하고 직접 '발행'을 누르세요.")
         if failed:
             print("직접 손봐야 할 단계:")
-            for i, kind, what in failed:
-                print(f"  {i}. {kind}: {what}")
+            for i, what in failed:
+                print(f"  {i}. {what}")
         print("브라우저 창을 닫으면 스크립트도 끝납니다 (임시저장·발행 후 닫으세요).")
         try:
             page.wait_for_event("close", timeout=0)

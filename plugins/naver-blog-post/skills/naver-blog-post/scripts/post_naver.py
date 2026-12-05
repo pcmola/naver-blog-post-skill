@@ -154,7 +154,7 @@ def build_segments():
             html_buf.append(part_s)
     flush_code()
     flush_html()
-    return separate_after_image(separate_code_intro(guard_heading_before_block(segs)))
+    return blank_before_tags(separate_after_image(separate_code_intro(guard_heading_before_block(segs))))
 
 
 NORMAL_SPACER = '<p><span style="font-size:15px">&nbsp;</span></p>'
@@ -213,6 +213,19 @@ def separate_after_image(segs):
                 val = NORMAL_SPACER + "\n" + val
         elif kind in ("code", "image") and prv == "image":
             out.append(("html", NORMAL_SPACER))
+        out.append((kind, val))
+    return out
+
+
+TAG_P = re.compile(r"(<p><br></p>\s*|" + re.escape(NORMAL_SPACER) + r"\s*)?(<p><b>태그:</b>)")
+
+
+def blank_before_tags(segs):
+    """맨 끝 '태그:' 문단 앞에 빈 문단을 하나 넣어 본문과 띄운다."""
+    out = []
+    for kind, val in segs:
+        if kind == "html":
+            val = TAG_P.sub(lambda m: m.group(0) if m.group(1) else NORMAL_SPACER + "\n" + m.group(2), val)
         out.append((kind, val))
     return out
 

@@ -179,12 +179,13 @@ def guard_heading_before_block(segs):
 
 def separate_code_intro(segs):
     """코드 블록 - 설명 문단 - 코드 블록 순서면 설명 문단 앞에 빈 문단을 하나 넣는다.
-    붙어 있으면 다음 코드의 설명이 위 코드에 대한 설명처럼 읽힌다."""
+    붙어 있으면 다음 코드의 설명이 위 코드에 대한 설명처럼 읽힌다.
+    사이에 제목이 있으면 제목 앞 빈 줄이 이미 나누므로 넣지 않는다."""
     out = []
     for i, (kind, val) in enumerate(segs):
         prv = segs[i - 1][0] if i > 0 else None
         nxt = segs[i + 1][0] if i + 1 < len(segs) else None
-        if kind == "html" and prv == "code" and nxt == "code":
+        if kind == "html" and prv == "code" and nxt == "code" and not HEAD_P.search(val):
             val = NORMAL_SPACER + "\n" + val
         out.append((kind, val))
     return out
@@ -197,6 +198,7 @@ def separate_after_image(segs):
     """사진 뒤에 빈 문단을 하나 넣어 다음 내용과 띄운다.
     사진 바로 아래 '(…)' 설명 문단이 있으면 사진과 떨어지지 않게 그 설명 다음에 넣는다.
     사진 뒤가 코드·사진이면 빈 문단만 따로 넣는다. 글 맨 끝의 사진은 그대로 둔다.
+    단, 사진 설명 바로 다음에 또 사진이 오면 이어지는 사진으로 보고 띄우지 않는다(사용자가 고친 1004번 글).
     다음이 제목이면 제목 앞 빈 줄이 이미 있으므로 넣지 않는다."""
     def blank_already(s):
         return s.lstrip().startswith(("<p><br></p>", NORMAL_SPACER))
@@ -208,7 +210,8 @@ def separate_after_image(segs):
             m = CAPTION_P.match(val)
             if m:
                 rest = val[m.end():]
-                if (rest.strip() or i + 1 < len(segs)) and not blank_already(rest):
+                nxt = segs[i + 1][0] if i + 1 < len(segs) else None
+                if (rest.strip() or nxt not in (None, "image")) and not blank_already(rest):
                     val = val[:m.end()] + "\n" + NORMAL_SPACER + rest
             elif not blank_already(val):
                 val = NORMAL_SPACER + "\n" + val
@@ -231,12 +234,15 @@ def blank_before_tags(segs):
     return out
 
 
+LINK_ONLY_P = re.compile(r"<p>\s*<a [^>]*>[^<]*</a>\s*</p>")
 BLOCK_P = re.compile(r"<(p|ul|ol|blockquote|table)\b.*?</\1>|@@CODE@@[^\n]*\n|@@ENDCODE@@\n", re.S)
 
 
 def blank_between_paragraphs(src):
     """글 문단과 글 문단 사이에 빈 문단을 하나씩 넣는다. 사용자가 이쪽이 읽기 편하다고 정했다.
-    목록(ul/ol), 인용구, 사진 설명도 글 문단으로 본다. 제목, 사진, 소스코드, 이미 있는 빈 줄의 앞뒤에는 넣지 않는다.
+    인용구, 사진 설명도 글 문단으로 본다. 제목, 사진, 소스코드, 이미 있는 빈 줄의 앞뒤에는 넣지 않는다.
+    목록(ul/ol)은 앞뒤 문단에 붙여 둔다(사용자가 고친 1004번 글).
+    주소 하나만 있는 문단은 바로 앞 문장과 짝이라 그 사이에는 넣지 않고, 주소 다음에 넣는다.
     (제목 앞 빈 줄, 사진 뒤 빈 줄은 다른 단계가 넣는다. 목록 안의 항목 사이에는 넣지 않는다.)"""
     def kind(block):
         b = block.strip()
@@ -251,12 +257,16 @@ def blank_between_paragraphs(src):
             return "image"
         if b.startswith("<p") and not text_of(b).replace("\xa0", "").strip():
             return "blank"
+        if LINK_ONLY_P.fullmatch(b):
+            return "link"
+        if b.startswith(("<ul", "<ol")):
+            return "list"
         return "text"
 
     out, pos, prev = [], 0, None
     for m in BLOCK_P.finditer(src):
         k = kind(m.group(0))
-        if prev == "text" and k == "text":
+        if prev in ("text", "link") and k == "text":
             out.append(src[pos:m.start()].rstrip() + "\n" + NORMAL_SPACER + "\n")
         else:
             out.append(src[pos:m.start()])

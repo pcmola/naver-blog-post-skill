@@ -300,6 +300,36 @@ class TimestampWriter:
         return getattr(self.stream, name)
 
 
+class TeeWriter:
+    """콘솔과 로그 파일에 같은 내용을 쓴다."""
+
+    def __init__(self, stream, path):
+        self.stream = stream
+        self.file = open(path, "w", encoding="utf-8", buffering=1)
+
+    def write(self, s):
+        self.stream.write(s)
+        self.file.write(s)
+        return len(s)
+
+    def flush(self):
+        self.stream.flush()
+        self.file.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+def start_log(dry_run):
+    """초안 폴더의 log/에 실행 기록을 남긴다. 예: log/초안_20261208_153000.log"""
+    d = POST_HTML.parent / "log"
+    d.mkdir(exist_ok=True)
+    tail = "_dry-run" if dry_run else ""
+    path = d / f"{POST_HTML.stem}_{time.strftime('%Y%m%d_%H%M%S')}{tail}.log"
+    sys.stdout = TeeWriter(sys.stdout, path)
+    return path
+
+
 def find_editor_frame(page, timeout=60):
     """'소스코드' 버튼이 있는 프레임(글쓰기 편집기)을 찾는다."""
     end = time.time() + timeout
@@ -597,10 +627,12 @@ def main():
         sys.exit(f"초안 파일이 없습니다: {POST_HTML}")
 
     segs = build_segments()
+    log_path = start_log(args.dry_run)
     if args.dry_run:
         for i, (kind, val) in enumerate(segs, 1):
             print(f"{i:2}. {describe(kind, val, 50)}")
         print(f"\n{summary(segs)}")
+        print(f"로그: {log_path}")
         return
     if not args.url:
         sys.exit('글쓰기 주소가 없습니다. --url "https://blog.naver.com/<아이디>?Redirect=Write&categoryNo=<번호>"를 붙이거나 '
@@ -609,6 +641,7 @@ def main():
     # 실제로 넣을 때는 콘솔 줄마다 연월일 시분초를 붙인다
     sys.stdout = TimestampWriter(sys.stdout)
     print(f"시작: {POST_HTML.name} ({summary(segs)})")
+    print(f"로그: {log_path}")
 
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
